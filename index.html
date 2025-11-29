@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>水保大冒險：防災勇者傳說</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #1a1a1a;
+            overflow: hidden;
+            touch-action: none;
+            color: white;
+            user-select: none;
+        }
+        .pixel-font { font-family: 'DotGothic16', sans-serif; }
+        .pixel-art-svg { shape-rendering: crispEdges; }
+        
+        /* DQ UI Styles */
+        .dq-border {
+            border: 4px solid white;
+            border-radius: 8px;
+            background-color: #000;
+            box-shadow: 0 0 0 2px #000;
+        }
+        .dq-text {
+            font-family: 'DotGothic16', sans-serif;
+            color: white;
+            text-shadow: 2px 2px 0px #000;
+            line-height: 1.6;
+        }
+        .dq-btn {
+            position: relative;
+            padding-left: 24px;
+            text-align: left;
+            transition: color 0.1s;
+            cursor: pointer;
+        }
+        .dq-btn:hover, .dq-btn.active { color: #facc15; }
+        .dq-btn:hover::before, .dq-btn.active::before {
+            content: '▶';
+            position: absolute;
+            left: 4px;
+            animation: blink 1s infinite;
+        }
+
+        /* Learning Badge Style */
+        .learning-badge {
+            background: linear-gradient(90deg, #0f172a, #334155);
+            border-bottom: 2px solid #fbbf24;
+            color: #fbbf24;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            z-index: 50;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            line-height: 1.2;
+        }
+
+        /* Stage 3 Canvas */
+        .stage3-canvas {
+            display: block; width: 100%; height: 100%;
+            cursor: none; 
+        }
+        .bg-mud-pattern {
+            background-color: #5d4037;
+            background-image: 
+                linear-gradient(45deg, #4e342e 25%, transparent 25%, transparent 75%, #4e342e 75%, #4e342e),
+                linear-gradient(45deg, #4e342e 25%, transparent 25%, transparent 75%, #4e342e 75%, #4e342e);
+            background-size: 40px 40px;
+        }
+
+        /* Animations */
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .animate-hit { animation: shake-hit 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake-hit { 0% { transform: translate(0, 0); filter: brightness(1); } 20% { transform: translate(-10px, 0); filter: brightness(5); } 100% { transform: translate(0, 0); } }
+        .shake-screen { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); } 100% { transform: translate(0, 0) rotate(0); }
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        
+        /* New Card Style Container */
+        .card-container-hover:active { transform: scale(0.95); transition: transform 0.1s; }
+        
+        /* Title Styles */
+        .game-title {
+            font-family: 'DotGothic16', sans-serif;
+            color: #FFD700;
+            text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+            letter-spacing: 2px;
+        }
+        
+        /* Detailed Card Styles (For Stage 2) */
+        .card-detailed {
+            height: 100%; display: flex; flex-direction: column; padding: 6px; border-radius: 8px; background: #fdf5e6;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.5); transition: transform 0.2s; cursor: pointer; position: relative; border: 3px solid #5d4037;
+        }
+        .card-detailed:active { transform: scale(0.95); }
+        .card-border-blue { outline: 3px solid #1e88e5; border: 3px solid #0d47a1; }
+        .card-title { text-align: center; font-family: 'DotGothic16', sans-serif; font-weight: 900; font-size: 1.0rem; color: #000; margin-bottom: 4px; letter-spacing: 1px; text-shadow: none; border-bottom: 2px solid #5d4037; padding-bottom: 2px; }
+        .card-img-container { border: 3px solid #3e2723; border-radius: 4px; overflow: hidden; background: #81d4fa; flex-grow: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; position: relative; }
+        .card-desc-box { text-align: center; font-family: 'DotGothic16', sans-serif; font-weight: bold; font-size: 0.85rem; color: #3e2723; line-height: 1.3; min-height: 36px; display: flex; align-items: center; justify-content: center; text-shadow: none; }
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        const STAGES = { INTRO: 'INTRO', MITIGATION: 'MITIGATION', PREPAREDNESS: 'PREPAREDNESS', RESPONSE: 'RESPONSE', RECOVERY: 'RECOVERY', VICTORY: 'VICTORY' };
+        const DQBox = ({ children, className = "" }) => (<div className={`dq-border p-4 ${className}`}><div className="dq-text">{children}</div></div>);
+        const LearningBadge = ({ text }) => (<div className="learning-badge"><span>📚</span><span>{text}</span></div>);
+
+        // --- ASSETS ---
+
+        // 1. The New Green Hero (Matching Stage 3 Style)
+        const PixelHero = () => (
+            <svg viewBox="0 0 64 64" className="pixel-art-svg w-full h-full">
+                <g transform="translate(16, 8)">
+                    {/* Helmet & Head */}
+                    <path d="M10 2 H22 V8 H26 V14 H22 V18 H10 V14 H6 V8 H10 Z" fill="#2E7D32" /> {/* Green Helmet */}
+                    <rect x="12" y="8" width="8" height="6" fill="#FFCC80" /> {/* Face */}
+                    <rect x="14" y="10" width="1" height="1" fill="#000" /><rect x="17" y="10" width="1" height="1" fill="#000" />
+                    <path d="M12 0 H20 V4 H12 Z" fill="#D32F2F" /> {/* Red Plume */}
+                    {/* Body Armor */}
+                    <path d="M4 18 H28 V30 H24 V34 H8 V30 H4 Z" fill="#1B5E20" />
+                    <rect x="8" y="20" width="16" height="8" fill="#2E7D32" />
+                    <rect x="10" y="22" width="12" height="4" fill="#4CAF50" />
+                    <rect x="8" y="30" width="16" height="4" fill="#FFC107" /> {/* Gold Belt */}
+                    {/* Legs */}
+                    <rect x="8" y="34" width="6" height="10" fill="#1B5E20" />
+                    <rect x="18" y="34" width="6" height="10" fill="#1B5E20" />
+                    <rect x="6" y="44" width="8" height="4" fill="#004D40" /> {/* Boots */}
+                    <rect x="18" y="44" width="8" height="4" fill="#004D40" />
+                    {/* Sword */}
+                    <path d="M28 20 L36 12 L40 16 L32 24 Z" fill="#90A4AE" stroke="#546E7A" strokeWidth="1" />
+                    <rect x="26" y="22" width="4" height="4" fill="#5D4037" />
+                </g>
+            </svg>
+        );
+
+        // 2. The Restored Pixel King (For Dialogue Boxes)
+        const PixelKing = () => (
+            <svg width="100" height="100" viewBox="0 0 64 64" className="pixel-art-svg w-full h-full">
+                <rect x="0" y="0" width="64" height="64" fill="#5D4037" />
+                <rect x="10" y="10" width="44" height="54" fill="#B71C1C" rx="4" />
+                <rect x="12" y="12" width="40" height="50" fill="#D32F2F" rx="4" />
+                <path d="M16 50 Q32 60 48 50 L52 64 H12 Z" fill="#C62828" />
+                <path d="M16 50 Q32 60 48 50" fill="none" stroke="#FFD700" strokeWidth="2" strokeDasharray="4 2" />
+                <circle cx="32" cy="35" r="14" fill="#FFCC80" />
+                <path d="M18 35 Q32 60 46 35" fill="#E0E0E0" />
+                <path d="M22 40 Q32 55 42 40" fill="#F5F5F5" />
+                <rect x="26" y="32" width="12" height="4" fill="#F5F5F5" />
+                <rect x="25" y="30" width="2" height="2" fill="black" />
+                <rect x="37" y="30" width="2" height="2" fill="black" />
+                <rect x="31" y="33" width="2" height="3" fill="#E65100" opacity="0.5" />
+                <path d="M20 25 L20 15 L26 22 L32 12 L38 22 L44 15 L44 25 Z" fill="#FFD700" stroke="#F57F17" strokeWidth="1" />
+                <circle cx="32" cy="18" r="2" fill="#D50000" />
+            </svg>
+        );
+
+        // 3. The New Mud Monster
+        const PixelMudMonster = () => (
+            <svg viewBox="0 0 64 64" className="pixel-art-svg w-full h-full">
+                <path d="M8 40 Q16 30 32 35 Q48 30 56 40 Q60 50 52 58 H12 Q4 50 8 40 Z" fill="#795548" stroke="#3E2723" strokeWidth="2" />
+                <path d="M12 42 Q20 38 28 40 M36 40 Q44 38 52 42" stroke="#3E2723" strokeWidth="2" fill="none" />
+                <path d="M20 50 Q24 46 28 50" stroke="#3E2723" strokeWidth="2" fill="none" />
+                <path d="M36 50 Q40 46 44 50" stroke="#3E2723" strokeWidth="2" fill="none" />
+                {/* Angry Face */}
+                <path d="M24 44 L28 46 M40 44 L36 46" stroke="#000" strokeWidth="2" />
+                <rect x="24" y="46" width="4" height="2" fill="#000" />
+                <rect x="36" y="46" width="4" height="2" fill="#000" />
+                <path d="M28 52 Q32 56 36 52" stroke="#000" strokeWidth="2" fill="none" />
+            </svg>
+        );
+
+        // 4. The New Stage Icons (Shield, Backpack, Runner, House)
+        const PixelIconShield = () => (
+            <svg viewBox="0 0 32 32" className="pixel-art-svg w-full h-full"><path d="M6 4 H26 V16 Q26 24 16 28 Q6 24 6 16 V4 Z" fill="#1976D2" stroke="#0D47A1" strokeWidth="2" /><path d="M16 6 V26" stroke="#42A5F5" strokeWidth="2" /></svg>
+        );
+        const PixelIconBackpack = () => (
+            <svg viewBox="0 0 32 32" className="pixel-art-svg w-full h-full"><rect x="6" y="6" width="20" height="20" fill="#8D6E63" stroke="#5D4037" strokeWidth="2" rx="2" /><rect x="8" y="10" width="16" height="8" fill="#A1887F" stroke="#5D4037" strokeWidth="1" /><path d="M10 6 V2 M22 6 V2" stroke="#5D4037" strokeWidth="2" /></svg>
+        );
+        const PixelIconRunner = () => (
+            <svg viewBox="0 0 32 32" className="pixel-art-svg w-full h-full"><circle cx="16" cy="8" r="4" fill="#FFCC80" /><path d="M12 14 L8 20 M20 14 L24 20 M16 14 V22 L12 28 M16 22 L20 28" stroke="#1565C0" strokeWidth="3" fill="none" /></svg>
+        );
+        const PixelIconHouse = () => (
+            <svg viewBox="0 0 32 32" className="pixel-art-svg w-full h-full"><path d="M4 16 L16 6 L28 16" fill="#EF5350" stroke="#C62828" strokeWidth="2" /><rect x="6" y="16" width="20" height="12" fill="#FFF9C4" stroke="#FBC02D" strokeWidth="2" /><rect x="14" y="20" width="4" height="8" fill="#8D6E63" /><path d="M24 12 L24 4 L28 4 L28 14" fill="#8D6E63" /><circle cx="26" cy="8" r="4" fill="#66BB6A" /></svg>
+        );
+
+        // 5. Backgrounds
+        const IntroBackground = () => (
+            <svg viewBox="0 0 400 300" className="pixel-art-svg absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
+                <rect width="400" height="300" fill="#81D4FA" /> {/* Sky */}
+                <path d="M0 300 L100 150 L200 300 Z" fill="#795548" /> {/* Mountain 1 */}
+                <path d="M150 300 L300 100 L450 300 Z" fill="#5D4037" /> {/* Mountain 2 */}
+                <path d="M0 250 H400 V300 H0 Z" fill="#4CAF50" /> {/* Grass */}
+                <rect x="50" y="250" width="100" height="30" fill="#9E9E9E" /> {/* Dam */}
+                <rect x="60" y="255" width="10" height="20" fill="#42A5F5" /><rect x="80" y="255" width="10" height="20" fill="#42A5F5" /><rect x="100" y="255" width="10" height="20" fill="#42A5F5" /><rect x="120" y="255" width="10" height="20" fill="#42A5F5" />
+                <path d="M50 280 L150 280 L180 300 L20 300 Z" fill="#29B6F6" /> {/* River */}
+                {/* Village */}
+                <g transform="translate(250, 230)"><path d="M0 20 L10 10 L20 20" fill="#EF5350" /><rect x="2" y="20" width="16" height="10" fill="#FFF9C4" /></g>
+                <g transform="translate(300, 240)"><path d="M0 20 L10 10 L20 20" fill="#EF5350" /><rect x="2" y="20" width="16" height="10" fill="#FFF9C4" /></g>
+                <g transform="translate(350, 230)"><path d="M0 20 L10 10 L20 20" fill="#EF5350" /><rect x="2" y="20" width="16" height="10" fill="#FFF9C4" /></g>
+                {/* Helicopter */}
+                <g transform="translate(300, 50)"><rect x="0" y="10" width="40" height="10" fill="#EF5350" /><rect x="10" y="12" width="20" height="6" fill="#BDBDBD" /><rect x="5" y="20" width="30" height="2" fill="#333" /><rect x="15" y="5" width="10" height="5" fill="#333" /><rect x="0" y="0" width="40" height="2" fill="#333" /></g>
+            </svg>
+        );
+        
+        const VictoryBackground = () => (
+             <svg viewBox="0 0 400 300" className="pixel-art-svg absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
+                <rect width="400" height="300" fill="#81D4FA" /> {/* Sky */}
+                <path d="M0 250 H400 V300 H0 Z" fill="#4CAF50" /> {/* Grass */}
+                {/* Rainbow */}
+                <path d="M50 250 Q200 50 350 250" stroke="#FF5252" strokeWidth="5" fill="none" opacity="0.6" />
+                <path d="M60 250 Q200 70 340 250" stroke="#FFC107" strokeWidth="5" fill="none" opacity="0.6" />
+                <path d="M70 250 Q200 90 330 250" stroke="#4CAF50" strokeWidth="5" fill="none" opacity="0.6" />
+                <path d="M80 250 Q200 110 320 250" stroke="#2196F3" strokeWidth="5" fill="none" opacity="0.6" />
+                {/* Green Village */}
+                <g transform="translate(50, 200)"><path d="M0 20 L15 5 L30 20" fill="#66BB6A" /><rect x="5" y="20" width="20" height="15" fill="#C8E6C9" /><rect x="12" y="28" width="6" height="7" fill="#5D4037" /></g>
+                <g transform="translate(150, 210)"><path d="M0 20 L15 5 L30 20" fill="#66BB6A" /><rect x="5" y="20" width="20" height="15" fill="#C8E6C9" /><rect x="12" y="28" width="6" height="7" fill="#5D4037" /></g>
+                <g transform="translate(250, 200)"><path d="M0 20 L15 5 L30 20" fill="#66BB6A" /><rect x="5" y="20" width="20" height="15" fill="#C8E6C9" /><rect x="12" y="28" width="6" height="7" fill="#5D4037" /></g>
+                {/* Balloons/Confetti */}
+                <circle cx="100" cy="100" r="5" fill="#FF5252" className="animate-float" style={{animationDelay:'0s'}} />
+                <circle cx="200" cy="80" r="5" fill="#FFC107" className="animate-float" style={{animationDelay:'1s'}} />
+                <circle cx="300" cy="120" r="5" fill="#2196F3" className="animate-float" style={{animationDelay:'2s'}} />
+                <rect x="150" y="150" width="4" height="2" fill="#FF5252" transform="rotate(45)" />
+                <rect x="250" y="130" width="4" height="2" fill="#4CAF50" transform="rotate(-30)" />
+            </svg>
+        );
+
+
+        // --- COMPONENT: Pixel Trading Card ---
+        const PixelTradingCard = ({ title, type, icon, desc, subType }) => {
+            const mainColor = type === 'hard' ? '#2E7D32' : '#C62828';
+            const frameColor = '#F9A825';
+            const bgColor = '#FFF8E1';
+
+            return (
+                <div className="w-full h-full relative select-none card-container-hover">
+                    <svg viewBox="0 0 200 300" className="w-full h-full drop-shadow-xl pixel-art-svg">
+                        <rect x="5" y="5" width="190" height="290" fill={bgColor} rx="10" />
+                        <path d="M0 20 L0 0 L200 0 L200 20 L0 20 Z" fill={frameColor} stroke="black" strokeWidth="2" />
+                        <rect x="10" y="5" width="180" height="10" fill={bgColor} rx="2"/>
+                        <rect x="0" y="20" width="15" height="260" fill={frameColor} stroke="black" strokeWidth="2" />
+                        <rect x="185" y="20" width="15" height="260" fill={frameColor} stroke="black" strokeWidth="2" />
+                        <rect x="2" y="50" width="11" height="4" fill={type==='hard'?'#4CAF50':'#E57373'} stroke="black" strokeWidth="1"/>
+                        <rect x="2" y="100" width="11" height="4" fill={type==='hard'?'#4CAF50':'#E57373'} stroke="black" strokeWidth="1"/>
+                        <rect x="187" y="70" width="11" height="4" fill={type==='hard'?'#4CAF50':'#E57373'} stroke="black" strokeWidth="1"/>
+                        <rect x="187" y="150" width="11" height="4" fill={type==='hard'?'#4CAF50':'#E57373'} stroke="black" strokeWidth="1"/>
+                        <path d="M0 280 L0 300 L200 300 L200 280 L0 280 Z" fill={frameColor} stroke="black" strokeWidth="2" />
+                        <rect x="25" y="12" width="150" height="25" fill="#FFE082" stroke="black" strokeWidth="2" rx="2" />
+                        <text x="100" y="30" textAnchor="middle" fontFamily="DotGothic16" fontSize="14" fontWeight="bold" fill="black">{title}</text>
+                        <rect x="25" y="45" width="150" height="140" fill="#BBDEFB" stroke="black" strokeWidth="3" />
+                        <foreignObject x="28" y="48" width="144" height="134">
+                            <div className="w-full h-full flex items-center justify-center">
+                                {icon}
+                            </div>
+                        </foreignObject>
+                        <rect x="20" y="200" width="160" height="75" fill="white" stroke="black" strokeWidth="2" opacity="0.9" />
+                        <foreignObject x="25" y="205" width="150" height="65">
+                             <div className="flex items-center justify-center h-full text-center">
+                                <p style={{fontFamily: 'DotGothic16', fontSize: '12px', color: '#333', lineHeight: '1.2', fontWeight: 'bold'}}>
+                                    {desc}
+                                </p>
+                             </div>
+                        </foreignObject>
+                        <circle cx="20" cy="20" r="12" fill={mainColor} stroke="black" strokeWidth="2" />
+                        <circle cx="20" cy="20" r="6" fill="#FFF" />
+                        <polygon points="10,270 35,270 45,285 35,300 10,300 0,285" fill="#FFF" stroke="black" strokeWidth="2" />
+                        <text x="22" y="290" textAnchor="middle" fontSize="14" fontWeight="bold" fill="black">{type==='hard'?'硬':'軟'}</text>
+                        <circle cx="180" cy="285" r="10" fill={mainColor} stroke="black" strokeWidth="2" />
+                        <path d="M45 285 L155 285" stroke={frameColor} strokeWidth="4" fill="none" />
+                        <path d="M45 195 L155 195" stroke={frameColor} strokeWidth="4" fill="none" />
+                         <text x="100" y="195" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#555" style={{fontFamily:'monospace'}}>{subType}</text>
+                    </svg>
+                </div>
+            );
+        };
+
+        // --- ASSETS FOR STAGES (UPDATED BASED ON IMAGES) ---
+        
+        // Updated Retaining Wall (Based on image_5.png - Cute Wall blocking mud)
+        const DetailedRetainingWall = () => (
+            <svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full">
+                <rect width="100" height="80" fill="#E1F5FE" /> {/* Sky */}
+                <path d="M0 40 L100 40 L100 80 L0 80 Z" fill="#C5E1A5" /> {/* Grass Ground */}
+                
+                {/* Left: Angry Mudslide */}
+                <path d="M0 0 L40 20 L50 80 L0 80 Z" fill="#5D4037" />
+                <path d="M5 10 L15 15 L10 25 Z" fill="#3E2723" /> {/* Rocks */}
+                <path d="M20 30 L30 35 L25 45 Z" fill="#3E2723" />
+                <path d="M5 50 L15 55 L10 65 Z" fill="#3E2723" />
+                {/* Angry Face on Mud */}
+                <path d="M15 25 L25 28 M35 25 L25 28" stroke="#3E2723" strokeWidth="2" />
+                <path d="M20 35 Q25 30 30 35" stroke="#3E2723" strokeWidth="2" fill="none" />
+
+                {/* Center: Cute Strong Wall */}
+                <rect x="45" y="15" width="30" height="65" fill="#BDBDBD" stroke="#616161" strokeWidth="2" rx="2" />
+                <line x1="45" y1="35" x2="75" y2="35" stroke="#616161" strokeWidth="1" />
+                <line x1="45" y1="55" x2="75" y2="55" stroke="#616161" strokeWidth="1" />
+                {/* Cute Face */}
+                <circle cx="55" cy="25" r="2" fill="#333" /><circle cx="65" cy="25" r="2" fill="#333" />
+                <path d="M58 30 Q60 33 62 30" stroke="#333" fill="none" strokeWidth="1" />
+                {/* Strong Arms */}
+                <path d="M45 25 Q35 25 35 35 Q35 45 45 45" stroke="#BDBDBD" strokeWidth="4" fill="none" strokeLinecap="round" />
+                <path d="M75 25 Q85 25 85 35 Q85 45 75 45" stroke="#BDBDBD" strokeWidth="4" fill="none" strokeLinecap="round" />
+                
+                {/* Right: Safe Houses */}
+                <g transform="translate(75, 30) scale(0.8)">
+                    <path d="M0 10 L10 0 L20 10" fill="#EF5350" />
+                    <rect x="2" y="10" width="16" height="12" fill="#FFF9C4" />
+                    <rect x="8" y="16" width="4" height="6" fill="#8D6E63" />
+                </g>
+                 <g transform="translate(85, 45) scale(0.8)">
+                    <path d="M0 10 L10 0 L20 10" fill="#FFB74D" />
+                    <rect x="2" y="10" width="16" height="12" fill="#FFE0B2" />
+                    <rect x="8" y="16" width="4" height="6" fill="#8D6E63" />
+                </g>
+
+                {/* Arrows */}
+                <path d="M30 60 L40 50 L35 45" stroke="#0288D1" strokeWidth="2" fill="none" markerEnd="url(#arrowBlue)" />
+                <path d="M80 60 L90 50 L85 45" stroke="#F57C00" strokeWidth="2" fill="none" markerEnd="url(#arrowOrange)" />
+                <defs>
+                    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#0288D1" /></marker>
+                    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#F57C00" /></marker>
+                </defs>
+            </svg>
+        );
+
+        // Updated Training (Based on image_4.png left - CPR & Fire)
+        const DetailedTraining = () => (
+            <svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full">
+                <rect width="100" height="80" fill="#FFF3E0" />
+                <rect x="0" y="50" width="100" height="30" fill="#E0E0E0" />
+                <rect x="15" y="55" width="50" height="20" fill="#4FC3F7" rx="2" /> {/* Mat */}
+                
+                {/* CPR Group */}
+                <g transform="translate(25, 35)"> {/* Trainer 1 */}
+                    <circle cx="5" cy="0" r="5" fill="#FFCC80" />
+                    <rect x="0" y="6" width="10" height="12" fill="#1565C0" />
+                </g>
+                <g transform="translate(40, 35)"> {/* Trainer 2 */}
+                    <circle cx="5" cy="0" r="5" fill="#FFCC80" />
+                    <rect x="0" y="6" width="10" height="12" fill="#1565C0" />
+                </g>
+                <g transform="translate(35, 58)"><rect x="0" y="0" width="20" height="8" fill="#FFCC80" rx="2" /></g> {/* Dummy */}
+
+                {/* Fire Extinguisher Kid */}
+                <g transform="translate(70, 45)">
+                    <circle cx="5" cy="0" r="5" fill="#FFCC80" />
+                    <rect x="0" y="6" width="10" height="10" fill="#4CAF50" />
+                    <rect x="-5" y="10" width="4" height="8" fill="#D32F2F" /> {/* Extinguisher */}
+                    <path d="M-8 8 L-12 6" stroke="#BDBDBD" strokeWidth="2" /> {/* Spray */}
+                </g>
+                <g transform="translate(80, 60)"> {/* Fire */}
+                     <path d="M5 0 Q10 5 5 10 Q0 5 5 0" fill="#FF5722" />
+                     <path d="M5 2 Q8 6 5 8 Q2 6 5 2" fill="#FFC107" />
+                     <rect x="0" y="10" width="10" height="4" fill="#5D4037" />
+                </g>
+            </svg>
+        );
+
+        // Updated Planning (Based on image_4.png middle - Kids at table)
+        const DetailedPlan = () => (
+            <svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full">
+                <rect width="100" height="80" fill="#E8F5E9" />
+                <ellipse cx="50" cy="60" rx="40" ry="18" fill="#8D6E63" stroke="#5D4037" strokeWidth="2" /> {/* Round Table */}
+                
+                {/* Kids sitting */}
+                <g transform="translate(20, 40)"> <circle cx="0" cy="0" r="7" fill="#FFCC80" /> <rect x="-6" y="7" width="12" height="10" fill="#AB47BC" /> </g>
+                <g transform="translate(50, 35)"> <circle cx="0" cy="0" r="7" fill="#FFCC80" /> <rect x="-6" y="7" width="12" height="10" fill="#EC407A" /> </g>
+                <g transform="translate(80, 40)"> <circle cx="0" cy="0" r="7" fill="#FFCC80" /> <rect x="-6" y="7" width="12" height="10" fill="#42A5F5" /> </g>
+                
+                {/* Items on table */}
+                <rect x="40" y="50" width="20" height="14" fill="white" stroke="#ccc" strokeWidth="1" /> {/* Open Book */}
+                <line x1="50" y1="50" x2="50" y2="64" stroke="#ccc" strokeWidth="1" />
+                <rect x="25" y="55" width="10" height="8" fill="white" stroke="#ccc" strokeWidth="1" /> {/* Stack of paper */}
+                <rect x="65" y="52" width="12" height="10" fill="#FFF9C4" stroke="#ccc" strokeWidth="1" /> {/* Map */}
+                <path d="M67 54 L75 56" stroke="#4CAF50" strokeWidth="1" />
+            </svg>
+        );
+
+        // Updated Center (Based on image_4.png right - Screens and operator)
+        const DetailedCenter = () => (
+            <svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full">
+                <rect width="100" height="80" fill="#CFD8DC" />
+                
+                {/* Screen Wall */}
+                <rect x="5" y="5" width="90" height="50" fill="#37474F" />
+                {/* Top Row Screens */}
+                <rect x="10" y="10" width="25" height="18" fill="#29B6F6" stroke="#4DB6AC" strokeWidth="1" /> <path d="M18 12 L22 20 L15 25 Z" fill="#66BB6A" /> {/* Map */}
+                <rect x="38" y="10" width="25" height="18" fill="#42A5F5" stroke="#4DB6AC" strokeWidth="1" /> <path d="M46 12 L50 20 L43 25 Z" fill="#66BB6A" /> <circle cx="52" cy="15" r="2" fill="red" />
+                <rect x="66" y="10" width="25" height="18" fill="#26C6DA" stroke="#4DB6AC" strokeWidth="1" /> <circle cx="78" cy="18" r="3" fill="#FFEE58" /> {/* Weather */}
+                {/* Bottom Row Screens */}
+                <rect x="10" y="32" width="25" height="18" fill="#29B6F6" stroke="#4DB6AC" strokeWidth="1" />
+                <rect x="38" y="32" width="25" height="18" fill="#26C6DA" stroke="#4DB6AC" strokeWidth="1" />
+                
+                {/* Desk & Operator */}
+                <rect x="0" y="60" width="100" height="20" fill="#607D8B" />
+                <g transform="translate(80, 55)">
+                    <circle cx="0" cy="0" r="7" fill="#FFCC80" />
+                    <rect x="-6" y="7" width="12" height="10" fill="#FF7043" />
+                    <path d="M-7 -2 Q0 -9 7 -2" fill="#5D4037" /> {/* Hair */}
+                    <path d="M-7 0 A 7 7 0 0 0 -2 6" fill="none" stroke="#333" strokeWidth="2" /> {/* Headset */}
+                    <rect x="-7" y="-1" width="3" height="5" fill="#333" />
+                </g>
+                 <rect x="65" y="65" width="10" height="5" fill="#333" rx="1" /> {/* Keyboard */}
+            </svg>
+        );
+
+        const DetailedEvacuationMap = () => (<svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full"><rect width="100" height="80" fill="#f3e5f5" /><rect x="10" y="5" width="80" height="70" fill="#fff9c4" stroke="#5d4037" strokeWidth="2" rx="2" /><path d="M80 65 L90 75 L80 75 Z" fill="#e0e0e0" /><rect x="40" y="30" width="20" height="20" fill="#2e7d32" stroke="#1b5e20" strokeWidth="1" /><path d="M45 35 L50 30 L55 35 M50 35 V45 M45 45 H55" stroke="white" strokeWidth="2" fill="none" /><path d="M20 20 L35 30" stroke="#d32f2f" strokeWidth="3" markerEnd="url(#arrow)" /><path d="M20 60 L35 50" stroke="#d32f2f" strokeWidth="3" /><path d="M80 20 L65 30" stroke="#d32f2f" strokeWidth="3" /><path d="M80 60 L65 50" stroke="#d32f2f" strokeWidth="3" /><path d="M32 28 L40 32 L34 36 Z" fill="#d32f2f" /><path d="M32 52 L40 48 L34 44 Z" fill="#d32f2f" /><path d="M68 28 L60 32 L66 36 Z" fill="#d32f2f" /></svg>);
+        const DetailedSaboDam = () => (<svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full"><rect width="100" height="80" fill="#81D4FA" /><path d="M0 80 L30 30 L60 80 Z" fill="#4CAF50" /><path d="M40 80 L70 20 L100 80 Z" fill="#388E3C" /><path d="M20 80 L25 50 L75 50 L80 80 Z" fill="#9E9E9E" stroke="#616161" strokeWidth="1" /><rect x="30" y="50" width="4" height="20" fill="#424242" /><rect x="40" y="50" width="4" height="20" fill="#424242" /><rect x="56" y="50" width="4" height="20" fill="#424242" /><rect x="66" y="50" width="4" height="20" fill="#424242" /><path d="M46 55 L48 80 H52 L54 55 Z" fill="#29B6F6" opacity="0.8" /><path d="M0 80 H100 V75 H0 Z" fill="#0288D1" /></svg>);
+        const DetailedEducation = () => (<svg viewBox="0 0 100 80" className="pixel-art-svg w-full h-full"><rect width="100" height="80" fill="#F5ECE0" /><rect x="0" y="60" width="100" height="20" fill="#8D6E63" /><rect x="10" y="10" width="80" height="35" fill="#2E7D32" stroke="#5D4037" strokeWidth="2" /><path d="M15 20 H30 M15 25 H40 M60 15 L70 25 M70 15 L60 25" stroke="#FFFFFF" strokeWidth="1" opacity="0.7" /><g transform="translate(70, 45)"><rect x="0" y="0" width="10" height="15" fill="#E91E63" /><circle cx="5" cy="-3" r="4" fill="#FFCC80" /><path d="M1 0 L-2 5" stroke="#E91E63" strokeWidth="2" /></g><g transform="translate(20, 55)"><circle cx="5" cy="0" r="4" fill="#5D4037" /><rect x="0" y="4" width="10" height="8" fill="#1976D2" /></g><g transform="translate(40, 55)"><circle cx="5" cy="0" r="4" fill="#3E2723" /><rect x="0" y="4" width="10" height="8" fill="#FBC02D" /></g></svg>);
+        const RevisedSlopeBackground = () => (<svg width="100%" height="100%" viewBox="0 0 200 150" className="pixel-art-svg absolute inset-0" preserveAspectRatio="none"><rect x="0" y="0" width="200" height="100" fill="#81D4FA" /><path d="M180 20 A 10 10 0 0 0 190 30" stroke="white" fill="none"/><path d="M0 40 L80 80 L80 150 L0 150 Z" fill="#5D4037" /><path d="M0 40 L80 80 L60 85 L0 55 Z" fill="#4CAF50" /><rect x="80" y="80" width="120" height="70" fill="#8D6E63" /><path d="M80 80 L200 80 L200 90 L80 90 Z" fill="#4E342E" /></svg>);
+        const RevisedHouse = ({ state }) => { const isRestored = state >= 5; return (<svg width="100%" height="100%" viewBox="0 0 60 60" className="pixel-art-svg">{isRestored ? (<g><path d="M5 25 L30 10 L55 25" fill="#4CAF50" stroke="#1B5E20" strokeWidth="2" /><rect x="10" y="25" width="40" height="30" fill="#81C784" stroke="#2E7D32" strokeWidth="2" /><rect x="25" y="40" width="10" height="15" fill="#5D4037" /><rect x="15" y="30" width="8" height="8" fill="#E1F5FE" stroke="#4FC3F7" /><rect x="37" y="30" width="8" height="8" fill="#E1F5FE" stroke="#4FC3F7" /><path d="M40 15 L40 5 L45 5 L45 18" fill="#795548" /></g>) : (<g><path d="M5 25 L15 15 L25 20 L35 12 L55 25" fill="none" stroke="#5D4037" strokeWidth="2" /><rect x="10" y="25" width="40" height="30" fill="#D7CCC8" stroke="#5D4037" strokeWidth="2" /><rect x="25" y="40" width="10" height="15" fill="#3E2723" opacity="0.5" /><path d="M10 25 L20 40 M40 25 L30 40" stroke="#3E2723" opacity="0.5" /><path d="M50 25 L55 55" stroke="#3E2723" strokeWidth="2" /></g>)}</svg>);};
+        const PixelFamily = ({ progress }) => { const isHappy = progress >= 0.8; return (<svg width="60" height="60" viewBox="0 0 40 40" className="pixel-art-svg"><g transform="translate(5, 10)"><rect x="4" y="2" width="8" height="8" fill="#5D4037" rx="4" /><rect x="4" y="4" width="8" height="6" fill="#FFE4C4" /><rect x="5" y="10" width="6" height="12" fill="#D81B60" /><rect x="6" y="6" width="1" height="1" fill="#000" /><rect x="9" y="6" width="1" height="1" fill="#000" />{isHappy ? <path d="M6 8 Q8 10 10 8" stroke="#000" fill="none" strokeWidth="0.5" /> : <line x1="6" y1="9" x2="10" y2="9" stroke="#000" strokeWidth="0.5" />}</g><g transform="translate(18, 16)"><rect x="3" y="2" width="6" height="6" fill="#333" /><rect x="3" y="3" width="6" height="5" fill="#FFE4C4" /><rect x="3" y="8" width="6" height="8" fill="#FFB74D" /><rect x="3" y="14" width="6" height="6" fill="#5D4037" /><rect x="4" y="5" width="1" height="1" fill="#000" /><rect x="7" y="5" width="1" height="1" fill="#000" />{isHappy ? <path d="M4 7 Q6 8 8 7" stroke="#000" fill="none" strokeWidth="0.5" /> : <line x1="4" y1="7" x2="8" y2="7" stroke="#000" strokeWidth="0.5" />}</g></svg>);};
+        const TreeSapling = ({ state }) => { if (state === 0) return null; return (<svg width="100%" height="100%" viewBox="0 0 20 20" className="pixel-art-svg">{state < 3 ? (<g><rect x="9" y="15" width="2" height="5" fill="#795548" /><circle cx="10" cy="14" r="3" fill="#81C784" /></g>) : (<g><rect x="8" y="12" width="4" height="8" fill="#5D4037" /><circle cx="10" cy="10" r="7" fill="#2E7D32" /><circle cx="8" cy="8" r="2" fill="#66BB6A" /></g>)}</svg>);};
+        const PixelSlime = ({ isHit }) => (<svg width="140" height="140" viewBox="0 0 16 16" className={`pixel-art-svg ${isHit ? 'animate-hit' : ''}`}><path d="M4 12 h8 v2 h-8 z" fill="#5D4037" /><path d="M3 11 h10 v1 h-10 z" fill="#5D4037" /><path d="M2 8 h12 v3 h-12 z" fill="#5D4037" /><path d="M3 5 h10 v3 h-10 z" fill="#5D4037" /><path d="M5 3 h6 v2 h-6 z" fill="#5D4037" /><rect x="5" y="7" width="2" height="2" fill="white" /><rect x="6" y="7" width="1" height="1" fill="black" /><rect x="9" y="7" width="2" height="2" fill="white" /><rect x="10" y="7" width="1" height="1" fill="black" /><rect x="7" y="10" width="2" height="1" fill="#3E2723" /></svg>);
+
+        // --- STAGE 1: BATTLE ---
+        const DQBattleStage = ({ onComplete }) => {
+            const questions = [
+                { id: 1, desc: "狀況：上游有大量不穩定的土石，需要建造設施來「直接攔截」它們往下衝！", enemyName: "土石流史萊姆 A", correctType: "hard", options: [{ id: 'dam', type: 'hard', name: '結構性減災', subType: '硬體工程', desc: '興建防砂壩、沉砂池等實體設施，阻擋土石。', skill: '物理阻擋', icon: <DetailedSaboDam /> }, { id: 'edu', type: 'soft', name: '非結構性減災', subType: '軟體對策', desc: '防災教育、法令政策。', skill: '知識傳遞', icon: <DetailedEducation /> }] },
+                { id: 2, desc: "狀況：氣象局發布【黃色警戒】，預測雨量大於基準值！", enemyName: "土石流史萊姆 B", correctType: "soft", options: [{ id: 'wait', type: 'hard', name: '觀望', subType: '錯誤行為', desc: '忽視警告，等待紅色警戒才行動 (太遲了!)', skill: '錯誤判斷', icon: <div className="w-full h-full flex items-center justify-center bg-gray-400 text-3xl">🚫</div> }, { id: 'evac', type: 'soft', name: '預防性撤離', subType: '避難勸告', desc: '黃色警戒代表中度風險，應配合勸告，提前避難。', skill: '提前避難', icon: <DetailedEvacuationMap /> }] },
+                { id: 3, desc: "狀況：需要保護山坡腳不被溪水沖刷！", enemyName: "土石流史萊姆 C", correctType: "hard", options: [{ id: 'wall', type: 'hard', name: '擋土牆', subType: '結構性', desc: '穩固邊坡的硬體工程，防止崩塌。', skill: '物理加固', icon: <DetailedRetainingWall /> }, { id: 'edu', type: 'soft', name: '水保計畫', subType: '非結構性', desc: '法令審查與管理。', skill: '法規管理', icon: <DetailedEducation /> }] },
+                { id: 4, desc: "狀況：要讓村民熟悉逃生路線！", enemyName: "土石流史萊姆 D", correctType: "soft", options: [{ id: 'dam', type: 'hard', name: '特定水保區', subType: '劃定區域', desc: '劃定區域進行管制。', skill: '區域劃定', icon: <DetailedSaboDam /> }, { id: 'map', type: 'soft', name: '疏散避難規劃', subType: '非結構性', desc: '規劃避難路線，製作防災地圖。', skill: '安全避難', icon: <DetailedEvacuationMap /> }] },
+            ];
+            const [gameState, setGameState] = useState('TUTORIAL'); 
+            const [qIndex, setQIndex] = useState(0);
+            const [hp, setHp] = useState(100);
+            const [message, setMessage] = useState("");
+            const [isPlayerTurn, setIsPlayerTurn] = useState(false);
+            const [isHit, setIsHit] = useState(false);
+            const [showCards, setShowCards] = useState(false);
+            useEffect(() => { if (gameState === 'TUTORIAL') { setMessage("國王：勇者啊，土石流史萊姆出現了！\n在面對真正的災難前，必須先做好「減災」準備。\n請證明你能分辨「硬體工程」與「軟體對策」，擊退它吧！"); } else if (gameState === 'BATTLE' && message === "") { setMessage("土石流史萊姆 出現了！"); setTimeout(() => setIsPlayerTurn(true), 1500); } }, [gameState]);
+            const startGame = () => { setGameState('BATTLE'); setMessage(""); };
+            const currentQ = questions[qIndex];
+            const handleCardSelect = (option) => { setShowCards(false); setIsPlayerTurn(false); const isCorrect = option.type === currentQ.correctType; if (isCorrect) { setMessage(`勇者使用了【${option.name}】！\n${option.desc}\n效果拔群！`); setTimeout(() => { setIsHit(true); setHp(prev => Math.max(0, prev - 25)); setTimeout(() => { setIsHit(false); if (qIndex < questions.length - 1) { setQIndex(q => q + 1); setMessage("土石流史萊姆 改變了型態！"); setIsPlayerTurn(true); } else { setMessage("土石流史萊姆 被打倒了！"); setTimeout(onComplete, 2000); } }, 1000); }, 2000); } else { setMessage(`勇者使用了【${option.name}】...\n但是這不是最適合的減災措施！`); setTimeout(() => { setMessage("請再試一次！"); setIsPlayerTurn(true); }, 2500); } };
+            useEffect(() => { if (gameState === 'BATTLE' && isPlayerTurn && !showCards) { const timer = setTimeout(() => { setMessage(currentQ.desc); setShowCards(true); }, 1000); return () => clearTimeout(timer); } }, [isPlayerTurn, showCards, currentQ, gameState]);
+            return (<div className="h-full flex flex-col bg-black p-2 relative overflow-hidden"><LearningBadge text="減災 (Mitigation)：降低災害頻率與衝擊，分為結構性(工程)與非結構性(政策)措施。" />{gameState === 'BATTLE' && (<div className="absolute top-10 left-2 right-2 z-20"><DQBox className="bg-black/90 border-yellow-400"><div className="text-yellow-400 text-sm md:text-base animate-pulse font-bold">⚔️ {currentQ.desc}</div></DQBox></div>)}<div className="flex-1 flex flex-col md:flex-row mt-20 mb-2"><div className="flex-1 flex flex-col items-center justify-center relative bg-gray-900 border-2 border-white rounded md:mr-2"><div className="absolute inset-0 opacity-20" style={{backgroundImage: 'radial-gradient(#444 15%, transparent 16%)', backgroundSize: '20px 20px'}}></div>{gameState === 'BATTLE' ? (<div className="text-center z-10 scale-110"><PixelSlime isHit={isHit} /><div className="mt-4 dq-text text-red-500 text-2xl">HP: {hp}/100</div></div>) : (<div className="text-center z-10 flex flex-col items-center"><PixelKing /><div className="text-yellow-400 text-xl mt-4 animate-pulse font-bold">初次試煉</div></div>)}</div><div className="flex-1 flex flex-col justify-end md:justify-center p-1">{(!showCards || gameState === 'TUTORIAL') ? (<DQBox className="h-full flex flex-col justify-center relative"><div className="whitespace-pre-line text-base">{message}</div>{gameState === 'TUTORIAL' && (<button onClick={startGame} className="absolute bottom-2 right-2 dq-btn text-yellow-400 animate-pulse border-2 border-yellow-400 p-2 rounded">開始戰鬥</button>)}</DQBox>) : (<div className="flex flex-row space-x-2 h-full justify-center items-center p-2">{currentQ.options.map((opt) => (<div key={opt.id} onClick={() => handleCardSelect(opt)} className="w-1/2 h-full max-w-[200px]"><PixelTradingCard title={opt.name} type={opt.type} icon={opt.icon} desc={opt.desc} subType={opt.subType} /></div>))}</div>)}</div></div></div>);
+        };
+
+        // --- STAGE 2: PREPARATION ---
+        const DQPreparationStage = ({ onComplete }) => { 
+            const steps = [{ id: 1, label: "訓練 (Training)", desc: "平時演練，熟悉計畫與設備運作。", type: 'soft', icon: <DetailedTraining /> }, { id: 2, label: "計畫 (Plan)", desc: "事先擬定計畫，協調各部門行動。", type: 'soft', icon: <DetailedPlan /> }, { id: 3, label: "警告 (Warning)", desc: "發布危險訊息，提醒民眾防災。", type: 'hard', icon: <DetailedCenter /> }];
+            const [progress, setProgress] = useState(0); const [message, setMessage] = useState(""); const [showIntro, setShowIntro] = useState(true);
+            useEffect(() => { if (showIntro) { setMessage("國王：第二階段是「整備」！\n災害來臨前要做好充分準備，才能臨危不亂。\n整備三大工作：訓練、計畫、警告！"); } else if (message === "") { setMessage("國王：首先，我們要讓人員熟悉運作..."); } }, [showIntro]);
+            const startPrep = () => { setShowIntro(false); setMessage(""); };
+            const handleSelect = (stepId) => { const nextStep = progress + 1; if (stepId === nextStep) { setMessage(`勇者選擇了【${steps[stepId-1].label}】！\n做得好！`); setTimeout(() => { setProgress(nextStep); if (nextStep === 3) { setMessage("國王：整備完成！\n人員已訓練、計畫已擬定、警報系統就緒！"); setTimeout(onComplete, 3000); } else { if (nextStep === 1) setMessage("國王：人員訓練好了，接下來需要行動依據..."); if (nextStep === 2) setMessage("國王：計畫擬定好了，災前要發布什麼？"); } }, 1500); } else { setMessage("國王：順序不對！\n先訓練人員 -> 再擬定計畫 -> 最後發布警告。"); } };
+            return (<div className="h-full flex flex-col bg-gray-900 p-2 relative overflow-hidden"><LearningBadge text="整備 (Preparedness)：平時的訓練、計畫擬定與預警系統建立。" />{!showIntro && (<div className="h-3/5 w-full flex justify-center items-center space-x-2 px-2 pt-8 z-20">{steps.map(step => (<button key={step.id} disabled={progress >= step.id} onClick={() => handleSelect(step.id)} className={`w-1/3 h-full max-h-[300px] max-w-[180px] transition-transform hover:-translate-y-2 ${progress >= step.id ? 'opacity-50 grayscale' : ''}`}><div className={`card-detailed card-border-blue`}><div className="card-title">{step.label}</div><div className="card-img-container"><div className="w-full h-full transform scale-90">{step.icon}</div></div><div className="card-desc-box">{step.desc}</div></div></button>))}</div>)}<div className={`absolute bottom-0 left-0 w-full bg-purple-900 border-t-4 border-white flex items-center p-4 z-10 ${!showIntro ? 'h-1/3' : 'h-1/2 top-1/4'}`}>{!showIntro && (<div className="flex-shrink-0 mr-4 border-2 border-white bg-black"><div className="w-20 h-20 flex items-center justify-center"><PixelKing /></div></div>)}<DQBox className="flex-grow h-full relative overflow-y-auto"><div className="whitespace-pre-line text-base md:text-lg">{message}</div>{showIntro && (<button onClick={startPrep} className="absolute bottom-2 right-2 dq-btn text-yellow-400 animate-pulse">開始整備</button>)}</DQBox></div></div>);
+        };
+
+        // --- STAGE 3: RESPONSE ---
+        const ResponseGame = ({ onComplete }) => {
+            const canvasRef = useRef(null); const containerRef = useRef(null); const requestRef = useRef();
+            const [gameState, setGameState] = useState('BRIEFING'); 
+            const [uiState, setUiState] = useState({ lives: 3, distance: 0, progress: 0, equipment: { helmet: false, boots: false, vest: false }, alert: "", heroStatus: { title: "熱心村民", icon: "😐", color: "text-gray-300" } });
+            const briefingMsg = "國王：第三階段「應變」啟動！\n災害緊急通報已發出！\n\n我們成立了【災害應變中心】，任務是搶救生命、疏散災民！\n勇者啊！快依照計畫撤離，並防範二次災害！";
+            const gameData = useRef({ player: null, obstacles: [], items: [], floatingTexts: [], shelter: null, distanceTraveled: 0, score: 0, gameSpeed: 3, frameCount: 0, enteringShelter: false, inputs: { left: false, right: false }, touchX: null, mouseX: null, TARGET_DISTANCE: 1000 });
+            const startGame = () => { setGameState('PLAYING'); };
+            const resetGame = () => { setGameState('BRIEFING'); setUiState({ lives: 3, distance: 0, progress: 0, equipment: { helmet: false, boots: false, vest: false }, alert: "", heroStatus: { title: "熱心村民", icon: "😐", color: "text-gray-300" } }); };
+            const getHeroStatus = (dist) => { if (dist > 900) return { title: "傳說勇者", icon: "👑", color: "text-yellow-400" }; if (dist > 600) return { title: "防災達人", icon: "🛡️", color: "text-blue-400" }; if (dist > 300) return { title: "巡守隊員", icon: "🧢", color: "text-green-400" }; return { title: "熱心村民", icon: "😐", color: "text-gray-300" }; };
+            useEffect(() => {
+                if (gameState !== 'PLAYING') return;
+                const canvas = canvasRef.current; const ctx = canvas.getContext('2d'); const state = gameData.current;
+                const resize = () => { if(containerRef.current) { canvas.width = containerRef.current.clientWidth; canvas.height = containerRef.current.clientHeight; } if (state.player) { if (!state.enteringShelter) state.player.y = canvas.height - 100; if (state.player.x + state.player.width > canvas.width) state.player.x = canvas.width - state.player.width; } };
+                window.addEventListener('resize', resize); resize();
+                class Player { constructor() { this.width = 40; this.height = 40; this.x = canvas.width / 2 - this.width / 2; this.y = canvas.height - 100; this.scale = 1.0; this.color = '#4caf50'; this.speed = 5; this.lives = 3; this.invincible = false; this.invincibleTimer = 0; this.bootsTimer = 0; this.isMoving = false; this.hasHelmet = false; this.animFrame = 0; } update() { if (state.enteringShelter) { this.isMoving = true; if (state.frameCount % 10 === 0) this.animFrame = (this.animFrame + 1) % 2; return; } let moveSpeed = this.speed * (this.bootsTimer > 0 ? 1.5 : 1); let moveLeft = false; let moveRight = false; let usedMouse = false; if (state.mouseX !== null) { let targetX = state.mouseX - this.width / 2; let dx = targetX - this.x; if (Math.abs(dx) > 2) { this.x += dx * 0.2; this.isMoving = true; usedMouse = true; } else { this.x = targetX; this.isMoving = false; } } if (!usedMouse) { if (state.inputs.left) moveLeft = true; if (state.inputs.right) moveRight = true; if (state.touchX !== null) { if (state.touchX < canvas.width / 2) moveLeft = true; else moveRight = true; } if (moveLeft) { this.x -= moveSpeed; this.isMoving = true; } else if (moveRight) { this.x += moveSpeed; this.isMoving = true; } else { this.isMoving = false; } } if (this.x < 0) this.x = 0; if (this.x + this.width > canvas.width) this.x = canvas.width - this.width; if (this.invincible) { this.invincibleTimer--; if (this.invincibleTimer <= 0) { this.invincible = false; setUiState(prev => ({...prev, equipment: {...prev.equipment, vest: false}})); } } if (this.bootsTimer > 0) { this.bootsTimer--; if (this.bootsTimer <= 0) { setUiState(prev => ({...prev, equipment: {...prev.equipment, boots: false}})); } } if (state.frameCount % 10 === 0) this.animFrame = (this.animFrame + 1) % 2; } draw() { ctx.save(); ctx.translate(this.x + this.width/2, this.y + this.height/2); ctx.scale(this.scale, this.scale); ctx.translate(-(this.x + this.width/2), -(this.y + this.height/2)); if (this.invincible && Math.floor(Date.now() / 100) % 2 === 0) ctx.globalAlpha = 0.5; ctx.fillStyle = this.color; ctx.fillRect(this.x + 10, this.y, 20, 20); ctx.fillStyle = this.invincible ? '#ff9800' : this.color; ctx.fillRect(this.x + 5, this.y + 20, 30, 15); if (this.invincible) { ctx.fillStyle = '#ffeb3b'; ctx.fillRect(this.x + 10, this.y + 20, 5, 15); ctx.fillRect(this.x + 25, this.y + 20, 5, 15); } ctx.fillStyle = this.color; if (this.isMoving && this.animFrame === 0) { ctx.fillRect(this.x, this.y + 20, 5, 12); ctx.fillRect(this.x + 35, this.y + 18, 5, 10); } else { ctx.fillRect(this.x, this.y + 18, 5, 10); ctx.fillRect(this.x + 35, this.y + 20, 5, 12); } ctx.fillStyle = this.bootsTimer > 0 ? '#795548' : this.color; if (this.isMoving) { if (this.animFrame === 0) { ctx.fillRect(this.x + 8, this.y + 35, 8, 5); ctx.fillRect(this.x + 24, this.y + 35, 8, 10); } else { ctx.fillRect(this.x + 8, this.y + 35, 8, 10); ctx.fillRect(this.x + 24, this.y + 35, 8, 10); } } else { ctx.fillRect(this.x + 8, this.y + 35, 8, 10); ctx.fillRect(this.x + 24, this.y + 35, 8, 10); } if (this.hasHelmet) { ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(this.x + 20, this.y + 10, 12, Math.PI, 0); ctx.lineTo(this.x + 34, this.y + 10); ctx.lineTo(this.x + 34, this.y + 14); ctx.lineTo(this.x + 6, this.y + 14); ctx.lineTo(this.x + 6, this.y + 10); ctx.fill(); ctx.strokeStyle = '#f57f17'; ctx.lineWidth = 1; ctx.stroke(); } ctx.restore(); } takeDamage() { if (this.invincible) return; this.lives--; setUiState(prev => ({...prev, lives: this.lives})); if (this.hasHelmet) { this.hasHelmet = false; setUiState(prev => ({...prev, equipment: {...prev.equipment, helmet: false}})); } if(containerRef.current) { containerRef.current.classList.add('shake-screen'); setTimeout(() => containerRef.current?.classList.remove('shake-screen'), 500); } if (this.lives <= 0) { setGameState('GAMEOVER'); } else { this.invincible = true; this.invincibleTimer = 60; } } }
+                class Obstacle { constructor() { this.width = 45; this.height = 45; this.x = Math.random() * (canvas.width - this.width); this.y = -60; this.speed = Math.random() * 2 + 2 + (state.gameSpeed * 0.5); this.type = Math.random() > 0.6 ? 'rock' : (Math.random() > 0.5 ? 'log' : 'debris'); if (this.type === 'log') { this.width = 60; this.height = 25; this.x = Math.random() * (canvas.width - this.width); } this.rotation = Math.random() * 360; this.rotationSpeed = (Math.random() - 0.5) * 0.1; this.markedForDeletion = false; } update() { this.y += this.speed; this.rotation += this.rotationSpeed; if (this.y > canvas.height) this.markedForDeletion = true; } draw() { ctx.save(); ctx.translate(this.x + this.width/2, this.y + this.height/2); if (this.type === 'rock') { ctx.rotate(this.rotation); ctx.fillStyle = '#7f8c8d'; ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-15, -20); ctx.lineTo(15, -18); ctx.lineTo(22, 5); ctx.lineTo(10, 20); ctx.lineTo(-18, 18); ctx.lineTo(-22, -5); ctx.closePath(); ctx.fill(); ctx.stroke(); } else if (this.type === 'log') { ctx.rotate(this.rotation * 0.5); ctx.fillStyle = '#5d4037'; ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2; let w = this.width, h = this.height; ctx.beginPath(); ctx.rect(-w/2, -h/2, w, h); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#8d6e63'; ctx.fillRect(-w/2+10, -h/2+5, w-20, 2); } else { ctx.fillStyle = '#3e2723'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.arc(-10, 10, 15, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); } }
+                class Item { constructor() { this.width = 30; this.height = 30; this.x = Math.random() * (canvas.width - this.width); this.y = -50; this.speed = state.gameSpeed; const rand = Math.random(); if (rand < 0.33) this.type = 'helmet'; else if (rand < 0.66) this.type = 'boots'; else this.type = 'vest'; this.markedForDeletion = false; this.angle = 0; } update() { this.y += this.speed; this.angle += 0.1; if (this.y > canvas.height) this.markedForDeletion = true; } draw() { ctx.save(); ctx.font = '24px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'yellow'; ctx.shadowBlur = 10; let cx = this.x + this.width/2; let cy = this.y + this.height/2 + Math.sin(this.angle) * 5; if (this.type === 'helmet') ctx.fillText('⛑️', cx, cy); else if (this.type === 'boots') ctx.fillText('🥾', cx, cy); else if (this.type === 'vest') ctx.fillText('🦺', cx, cy); ctx.restore(); } }
+                class Shelter { constructor() { this.width = 100; this.height = 100; this.x = canvas.width / 2 - 50; this.y = -120; this.visible = false; } update() { if (this.visible) { this.y += 2; if (this.y > 150) this.y = 150; } } draw() { if (!this.visible) return; ctx.save(); ctx.fillStyle = '#c0392b'; ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(this.x-10, this.y+40); ctx.lineTo(this.x+this.width/2, this.y); ctx.lineTo(this.x+this.width+10, this.y+40); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f5f5f5'; ctx.fillRect(this.x, this.y+40, this.width, this.height-40); ctx.strokeRect(this.x, this.y+40, this.width, this.height-40); ctx.fillStyle = '#795548'; ctx.fillRect(this.x+this.width/2-12, this.y+this.height-30, 24, 30); if (!state.enteringShelter) { ctx.fillStyle = 'white'; ctx.font = '12px "Noto Sans TC"'; ctx.fillText("避難收容所", this.x + 20, this.y - 10); } ctx.restore(); } }
+                
+                function rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) { return x2 < x1 + w1 && x2 + w2 > x1 && y2 < y1 + h1 && y2 + h2 > y1; }
+                state.player = new Player(); state.shelter = new Shelter(); state.obstacles = []; state.items = [];
+                const loop = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); state.player.update(); state.player.draw(); state.shelter.update(); state.shelter.draw(); if (!state.shelter.visible) { let spawnRate = 60; if (state.distanceTraveled > 300) spawnRate = 50; if (state.distanceTraveled > 600) spawnRate = 40; if (state.distanceTraveled > 800) spawnRate = 30; if (state.frameCount % spawnRate === 0 && state.distanceTraveled < state.TARGET_DISTANCE) state.obstacles.push(new Obstacle()); if (state.frameCount % 300 === 0 && state.distanceTraveled < state.TARGET_DISTANCE) state.items.push(new Item()); } state.obstacles = state.obstacles.filter(o => !o.markedForDeletion); state.obstacles.forEach(o => { o.update(); o.draw(); }); state.items = state.items.filter(i => !i.markedForDeletion); state.items.forEach(i => { i.update(); i.draw(); }); if (!state.enteringShelter) { state.obstacles.forEach(obs => { if (rectIntersect(state.player.x+5, state.player.y+5, state.player.width-10, state.player.height-10, obs.x, obs.y, obs.width, obs.height)) { if (obs.type === 'debris') { state.player.speed = 1; setTimeout(() => state.player.speed = 5, 500); } else { if (!state.player.invincible) { state.player.takeDamage(); obs.markedForDeletion = true; } } } }); state.items.forEach(item => { if (rectIntersect(state.player.x, state.player.y, state.player.width, state.player.height, item.x, item.y, item.width, item.height)) { item.markedForDeletion = true; if (item.type === 'helmet') { state.player.lives++; state.player.hasHelmet = true; setUiState(prev => ({...prev, lives: state.player.lives, equipment: {...prev.equipment, helmet: true}})); } else if (item.type === 'boots') { state.player.bootsTimer = 300; setUiState(prev => ({...prev, equipment: {...prev.equipment, boots: true}})); } else if (item.type === 'vest') { state.player.invincible = true; state.player.invincibleTimer = 300; setUiState(prev => ({...prev, equipment: {...prev.equipment, vest: true}})); } } }); } if (state.distanceTraveled < state.TARGET_DISTANCE) { state.distanceTraveled += 0.5; if (state.frameCount % 10 === 0) { const status = getHeroStatus(state.distanceTraveled); setUiState(prev => ({ ...prev, distance: Math.floor(state.distanceTraveled), progress: (state.distanceTraveled/state.TARGET_DISTANCE)*100, heroStatus: status })); } } else { if (!state.shelter.visible) { state.shelter.visible = true; setUiState(prev => ({...prev, alert: "避難所就在前方！快進去！"})); } } if (state.frameCount % 600 === 200) setUiState(prev => ({...prev, alert: "📢 廣播：山區大豪雨特報，請勿前往溪邊！"})); if (state.frameCount % 600 === 500) setUiState(prev => ({...prev, alert: "⚠ 警告：聽到「轟隆」聲，請立即往高處逃！"})); if (state.frameCount % 600 === 580) setUiState(prev => ({...prev, alert: ""})); if (state.shelter.visible && state.shelter.y >= 150 && !state.enteringShelter) { state.enteringShelter = true; state.player.invincible = true; } if (state.enteringShelter) { const doorX = state.shelter.x + state.shelter.width/2 - state.player.width/2; const doorY = state.shelter.y + state.shelter.height - 35; state.player.x += (doorX - state.player.x) * 0.05; state.player.y += (doorY - state.player.y) * 0.05; if (state.player.scale > 0.1) state.player.scale -= 0.01; if (Math.abs(doorY - state.player.y) < 5) { setGameState('WIN'); return; } } state.gameSpeed = 3 + (state.distanceTraveled / 500); state.frameCount++; if (gameState === 'PLAYING') requestRef.current = requestAnimationFrame(loop); }; requestRef.current = requestAnimationFrame(loop);
+                const handleKeyDown = (e) => { const k = e.key.toLowerCase(); if (k==='a'||k==='arrowleft') { state.inputs.left = true; state.mouseX = null; } if (k==='d'||k==='arrowright') { state.inputs.right = true; state.mouseX = null; } }; const handleKeyUp = (e) => { const k = e.key.toLowerCase(); if (k==='a'||k==='arrowleft') state.inputs.left = false; if (k==='d'||k==='arrowright') state.inputs.right = false; }; const handleTouchStart = (e) => { state.touchX = e.touches[0].clientX; state.mouseX = null; }; const handleTouchMove = (e) => { state.touchX = e.touches[0].clientX; }; const handleTouchEnd = () => { state.touchX = null; }; const handleMouseMove = (e) => { if(!canvas) return; const rect = canvas.getBoundingClientRect(); state.mouseX = (e.clientX - rect.left) * (canvas.width / rect.width); }; window.addEventListener('keydown', handleKeyDown); window.addEventListener('keyup', handleKeyUp); canvas.addEventListener('touchstart', handleTouchStart); canvas.addEventListener('touchmove', handleTouchMove); canvas.addEventListener('touchend', handleTouchEnd); canvas.addEventListener('mousemove', handleMouseMove); return () => { cancelAnimationFrame(requestRef.current); window.removeEventListener('keydown', handleKeyDown); window.removeEventListener('keyup', handleKeyUp); window.removeEventListener('resize', resize); if (canvas) { canvas.removeEventListener('touchstart', handleTouchStart); canvas.removeEventListener('touchmove', handleTouchMove); canvas.removeEventListener('touchend', handleTouchEnd); canvas.removeEventListener('mousemove', handleMouseMove); } };
+            }, [gameState]);
+
+            return (<div ref={containerRef} className="relative w-full h-full bg-mud-pattern overflow-hidden"><LearningBadge text="應變 (Response)：成立災害應變中心，執行撤離並防範二次災害。" />{gameState === 'PLAYING' && (<div className="absolute top-8 left-0 w-full h-full pointer-events-none flex flex-col justify-between p-2 z-10"><div className="flex justify-between items-start"><div className="bg-black/80 border-2 border-white rounded p-2 text-white text-xs md:text-sm"><div className="text-red-500 font-bold text-lg">❤ {uiState.lives}</div><div className="font-mono">距離: {uiState.distance}m</div></div>{uiState.alert && (<div className="bg-red-600/90 text-white font-bold px-4 py-2 rounded animate-pulse shadow-lg text-lg md:text-xl border-2 border-white absolute top-14 left-1/2 transform -translate-x-1/2 w-3/4 text-center">{uiState.alert}</div>)}<div className="flex flex-col items-end space-y-2"><div className="bg-black/80 border-2 border-yellow-400 rounded p-2 text-center w-24 md:w-32"><div className="text-[10px] text-gray-400">勇者位階</div><div className="text-2xl">{uiState.heroStatus.icon}</div><div className={`text-xs font-bold ${uiState.heroStatus.color}`}>{uiState.heroStatus.title}</div></div><div className="bg-black/80 border-2 border-white rounded p-2"><div className="text-[10px] text-gray-300 mb-1 text-center">裝備</div><div className="flex space-x-1"><span className={`text-xl opacity-30 ${uiState.equipment.helmet ? 'opacity-100 scale-125' : ''}`}>⛑️</span><span className={`text-xl opacity-30 ${uiState.equipment.boots ? 'opacity-100 scale-125' : ''}`}>🥾</span><span className={`text-xl opacity-30 ${uiState.equipment.vest ? 'opacity-100 scale-125' : ''}`}>🦺</span></div></div></div></div><div className="w-full max-w-md mx-auto mb-4"><div className="w-full bg-gray-700 h-4 rounded-full border-2 border-white overflow-hidden relative"><div className="h-full bg-green-500 transition-all duration-200" style={{width: `${uiState.progress}%`}}></div><div className="absolute top-0 w-full text-center text-[10px] font-bold text-white leading-4 drop-shadow-md">距離收容所還有 {Math.max(0, 1000 - uiState.distance)}m</div></div></div></div>)}<canvas ref={canvasRef} className="stage3-canvas" />{gameState === 'BRIEFING' && (<div className="absolute top-0 left-0 w-full h-full bg-black/95 z-30 flex flex-col p-4 overflow-y-auto pt-12"><div className="text-center mb-4"><h1 className="text-red-500 text-3xl font-bold font-['Press_Start_2P'] animate-pulse">緊急警報：紅色警戒</h1><p className="text-yellow-400 text-lg mt-2 font-bold">⚠️ 強制撤離命令 ⚠️</p></div><div className="flex-grow flex flex-col md:flex-row gap-4 mb-4"><DQBox className="flex-1 bg-red-900/20 border-red-500"><div className="flex items-center mb-2"><div className="w-10 h-10 mr-2 flex-shrink-0 bg-black border border-white flex items-center justify-center"><PixelKing /></div><span className="text-yellow-400 font-bold text-lg">國王</span></div><p className="text-lg leading-relaxed whitespace-pre-line">{briefingMsg}</p></DQBox><DQBox className="flex-1 bg-blue-900/20 border-blue-500"><h3 className="text-blue-300 font-bold mb-2 border-b border-blue-500 pb-1 text-lg">📋 應變規則說明</h3><ul className="space-y-3 text-base"><li className="flex items-start"><span className="mr-2">🕹️</span><div><span className="font-bold text-white">操作：</span>點擊左右螢幕 或 鍵盤左右鍵移動。</div></li><li className="flex items-start"><span className="mr-2">🏆</span><div><span className="font-bold text-white">目標：</span>前往 1000m 外的避難所。</div></li><li className="flex items-start"><span className="mr-2">⚠️</span><div><span className="font-bold text-white">障礙：</span><br/><span className="text-gray-400">🪨 石頭/木頭：扣除生命</span><br/><span className="text-gray-400">💩 泥濘：減緩移動速度</span></div></li><li className="flex items-start"><span className="mr-2">🎒</span><div><span className="font-bold text-white">道具：</span><br/><span className="text-yellow-300">⛑️ 安全帽</span> (加命) / <span className="text-green-300">🥾 防滑鞋</span> (加速) / <span className="text-orange-300">🦺 背心</span> (無敵)</div></li></ul></DQBox></div><button onClick={startGame} className="w-full dq-btn text-center justify-center bg-red-600 border-2 border-white py-4 rounded text-2xl font-bold animate-pulse hover:bg-red-500">立即撤離 (START)</button></div>)}{gameState === 'GAMEOVER' && (<div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-50"><DQBox className="text-center max-w-sm"><h1 className="text-red-500 text-3xl font-bold mb-4">撤離失敗...</h1><p className="text-white mb-6 text-lg">勇者在土石流中倒下了。<br/>請記住：<br/>1. 收集裝備很重要<br/>2. 聽到警告往高處跑</p><button onClick={resetGame} className="dq-btn text-white text-xl mx-auto border-2 border-white px-6 py-3 rounded">重新挑戰</button></DQBox></div>)}{gameState === 'WIN' && (<div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-50"><DQBox className="text-center max-w-sm"><h1 className="text-green-400 text-3xl font-bold mb-4">抵達避難所！</h1><div className="text-6xl mb-4">🏫</div><p className="text-white mb-6 text-lg">勇者成功避開危險，<br/>安全抵達收容所了！<br/>應變任務完成！</p><button onClick={onComplete} className="dq-btn text-yellow-400 animate-pulse mx-auto border-2 border-yellow-400 px-6 py-3 rounded text-xl">前往下一關</button></DQBox></div>)}</div>);
+        };
+
+        // --- STAGE 4: RECOVERY ---
+        const RecoveryStage = ({ onComplete }) => { 
+            const [mudState, setMudState] = useState(0); const [houseState, setHouseState] = useState(0); const [treeState, setTreeState] = useState(0); const [selectedTool, setSelectedTool] = useState(null); const [feedback, setFeedback] = useState("雖然平安度過了，但家園受損了... 請協助復原重建！"); const [showIntro, setShowIntro] = useState(true);
+            const totalProgress = (mudState + houseState + treeState) / 15;
+            const startRecovery = () => { setShowIntro(false); setFeedback("請選擇下方指令，開始重建工作！"); };
+            const handleInteraction = (target) => { if (!selectedTool) { setFeedback("請先選擇下方的指令！"); return; } if (target === 'mud' && selectedTool === 'shovel') { if (mudState < 5) { setMudState(p => p + 1); setFeedback("【短期復原】維生管線與道路搶修！\n恢復基本生活需求。"); } else { setFeedback("道路已經清空了，交通與管線恢復正常！"); } } else if (target === 'house' && selectedTool === 'hammer') { if (mudState < 5) { setFeedback("泥土擋住了路，\n先用鏟子清理才能進去！"); } else if (houseState < 5) { setHouseState(p => p + 1); setFeedback("【長期復原】重建社會與經濟！\n讓房子變得更堅固安全！"); } else { setFeedback("房屋已經是全新的綠色生態屋了！"); } } else if (target === 'tree' && selectedTool === 'seed') { if (mudState < 5) { setFeedback("這裡還太亂了，\n先清理環境再種樹！"); } else if (treeState < 5) { setTreeState(p => p + 1); setFeedback("【減災復育】配合減災措施！\n種樹保持水土，預防二次災害！"); } else { setFeedback("植被已經非常茂盛了！"); } } else { setFeedback("這個工具好像不適合這裡..."); } };
+            useEffect(() => { if (mudState === 5 && houseState === 5 && treeState === 5) { setTimeout(onComplete, 2500); setFeedback("太棒了！\n完成了重建工作，\n家園變得更安全、更美好了！"); } }, [mudState, houseState, treeState]);
+            const tools = [ { id: 'shovel', label: '鏟子 (短期復原)', icon: '🚜' }, { id: 'hammer', label: '槌子 (長期重建)', icon: '🔨' }, { id: 'seed', label: '種子 (減災復育)', icon: '🌱' } ];
+            return (<div className="h-full flex flex-col relative bg-black p-2"><LearningBadge text="復原 (Recovery)：區分為短期(維生管線恢復)與長期(重建與復甦)。" /><div className="flex-1 relative dq-border overflow-hidden mb-2 mt-8"><RevisedSlopeBackground />{showIntro && (<div className="absolute inset-0 bg-black/90 z-50 flex items-center justify-center p-4"><DQBox className="max-w-md text-center"><h2 className="text-xl text-yellow-400 mb-4 font-bold">第四關：復原重建</h2><p className="text-left mb-2 text-base">災害管理最後階段：</p><ul className="text-left text-base mb-6 list-disc pl-5 space-y-2"><li><span className="text-blue-400">短期復原</span>：搶修維生管線(水電、道路)。</li><li><span className="text-green-400">長期復原</span>：重建社會經濟與公共設施。</li><li><span className="text-yellow-400">配合減災</span>：重建應包含預防未來災害的措施。</li></ul><button onClick={startRecovery} className="dq-btn text-xl text-yellow-400 animate-pulse border-2 border-white px-4 py-2 rounded">開始重建</button></DQBox></div>)}<div className="absolute top-0 left-0 w-full h-full"><div className="relative w-full h-full max-w-md mx-auto"><div onClick={() => handleInteraction('house')} className={`absolute cursor-pointer transition-transform active:scale-95 ${selectedTool === 'hammer' ? 'animate-shake' : ''}`} style={{ zIndex: 20, top: '15%', left: '-5%', width: '50%', height: '50%' }}><RevisedHouse state={houseState} /></div><div onClick={() => handleInteraction('mud')} className={`absolute bottom-0 left-0 w-full h-[40%] cursor-pointer`} style={{ pointerEvents: mudState >= 5 ? 'none' : 'auto', zIndex: 40 }}><svg width="100%" height="100%" viewBox="0 0 200 100" preserveAspectRatio="none" style={{opacity: 1 - (mudState * 0.2), transition: 'opacity 0.5s'}}><path d="M0 100 L0 50 Q50 20 100 60 Q150 100 200 40 V100 Z" fill="#5D4037" stroke="#3E2723" /><circle cx="50" cy="70" r="5" fill="#3E2723" /><circle cx="120" cy="80" r="8" fill="#3E2723" /></svg>{mudState < 5 && !showIntro && (<div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-sm bg-red-900/90 px-3 py-1 rounded border border-red-500 text-white whitespace-nowrap ${selectedTool === 'shovel' ? 'animate-bounce' : ''}`}>{selectedTool === 'shovel' ? '點擊清理！' : '道路受阻'}</div>)}</div><div onClick={() => handleInteraction('tree')} className={`absolute cursor-pointer transition-transform active:scale-95`} style={{ zIndex: 15, top: '30%', right: '5%', width: '35%', height: '35%' }}><TreeSapling state={treeState} />{treeState === 0 && !showIntro && <div className="absolute top-10 right-0 w-full text-center text-xs bg-black/50 rounded text-white px-1">空地</div>}</div><div className="absolute bottom-[20%] right-[30%] transition-transform duration-500" style={{ zIndex: 30, transform: 'scale(1.2)' }}><PixelFamily progress={totalProgress} /></div></div></div></div><div className="h-1/3 grid grid-cols-3 gap-2"><DQBox className="col-span-2 relative flex items-center bg-black/80"><div className="whitespace-pre-line text-base md:text-lg">{feedback}</div></DQBox><div className="dq-border p-2 bg-black overflow-y-auto"><div className="mb-2 text-yellow-400 border-b border-gray-500 pb-1 text-sm text-center font-bold">工具箱</div>{tools.map(tool => (<button key={tool.id} onClick={() => setSelectedTool(tool.id)} className={`dq-btn w-full text-sm md:text-base mb-2 py-1 ${selectedTool === tool.id ? 'text-yellow-400 active border-l-2 border-yellow-400 pl-1' : 'text-white'}`}>{tool.icon} {tool.label.split(' ')[0]}</button>))}</div></div></div>);
+        };
+
+        // --- INTRO & VICTORY SCREENS ---
+        const IntroScreen = ({ onStart }) => (
+            <div className="h-full flex flex-col items-center justify-center relative overflow-hidden">
+                <IntroBackground />
+                <div className="z-10 w-full max-w-md p-4 flex flex-col items-center">
+                    <h1 className="text-4xl md:text-5xl font-bold mb-4 game-title text-center animate-pulse">水保大冒險：防災勇者傳說</h1>
+                    <div className="dq-border w-full p-6 bg-black/90 mb-8 flex flex-col items-center">
+                        <div className="flex justify-center items-end mb-4 space-x-4">
+                            <div className="w-24 h-24"><PixelHero /></div>
+                            <div className="w-32 h-24"><PixelMudMonster /></div>
+                        </div>
+                        <p className="dq-text text-gray-300 text-center mb-6 leading-loose text-lg">
+                            「災害管理」是為了降低危險發生！<br/>勇者啊，你需要掌握四階段奧義：
+                        </p>
+                        <div className="flex justify-center space-x-6 mb-2">
+                            <div className="flex flex-col items-center"><div className="w-12 h-12 mb-1"><PixelIconShield /></div><span className="text-xs text-blue-400 font-bold">減災</span></div>
+                            <div className="flex flex-col items-center"><div className="w-12 h-12 mb-1"><PixelIconBackpack /></div><span className="text-xs text-red-400 font-bold">整備</span></div>
+                            <div className="flex flex-col items-center"><div className="w-12 h-12 mb-1"><PixelIconRunner /></div><span className="text-xs text-yellow-400 font-bold">應變</span></div>
+                            <div className="flex flex-col items-center"><div className="w-12 h-12 mb-1"><PixelIconHouse /></div><span className="text-xs text-green-400 font-bold">復原</span></div>
+                        </div>
+                    </div>
+                    <button onClick={onStart} className="w-full bg-blue-600 hover:bg-blue-500 text-white text-xl py-3 rounded border-b-4 border-blue-800 active:border-0 active:translate-y-1 transition-all pixel-font shadow-lg animate-bounce">開始冒險 START</button>
+                </div>
+            </div>
+        );
+
+        const VictoryScreen = ({ onRestart }) => (
+            <div className="h-full flex flex-col items-center justify-center relative overflow-hidden">
+                <VictoryBackground />
+                <div className="z-10 w-full max-w-md p-4 flex flex-col items-center">
+                     <div className="mb-8 animate-float"><div className="w-32 h-32"><PixelHero /></div></div>
+                    <div className="dq-border w-full p-8 bg-black/90 mb-8 flex flex-col items-center text-center">
+                        <h1 className="text-4xl font-bold text-yellow-400 mb-4 pixel-font animate-pulse">任務完成！</h1>
+                        <p className="text-lg text-white mb-6 leading-loose">
+                            勇者成功實踐了災害管理四階段！<br/>從結構性減災到長期的復原重建，<br/>你已經成為了真正的防災專家。
+                        </p>
+                        <div className="flex justify-center space-x-4 mb-4 opacity-80">
+                             <div className="w-8 h-8"><PixelIconShield /></div><div className="w-8 h-8"><PixelIconBackpack /></div><div className="w-8 h-8"><PixelIconRunner /></div><div className="w-8 h-8"><PixelIconHouse /></div>
+                        </div>
+                        <button onClick={onRestart} className="dq-btn text-2xl hover:text-yellow-400 pixel-font animate-pulse mx-auto">再次冒險</button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [stage, setStage] = useState(STAGES.INTRO);
+            return (
+                <div className="w-full h-screen max-w-md mx-auto bg-gray-900 shadow-2xl overflow-hidden md:max-w-4xl md:border-x-8 md:border-gray-800 relative">
+                    {stage === STAGES.INTRO && (<IntroScreen onStart={() => setStage(STAGES.MITIGATION)} />)}
+                    {stage === STAGES.MITIGATION && (<DQBattleStage onComplete={() => setStage(STAGES.PREPAREDNESS)} />)}
+                    {stage === STAGES.PREPAREDNESS && (<DQPreparationStage onComplete={() => setStage(STAGES.RESPONSE)} />)}
+                    {stage === STAGES.RESPONSE && (<ResponseGame onComplete={() => setStage(STAGES.RECOVERY)} />)}
+                    {stage === STAGES.RECOVERY && (<RecoveryStage onComplete={() => setStage(STAGES.VICTORY)} />)}
+                    {stage === STAGES.VICTORY && (<VictoryScreen onRestart={() => setStage(STAGES.INTRO)} />)}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
